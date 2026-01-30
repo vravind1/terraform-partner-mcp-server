@@ -165,12 +165,17 @@ Use these prompts in order:
 "Configure AWS Security Hub for my account in us-west-2 region"
 ```
 
-**2. Sync findings:**
+**2. Sync findings with auto-discovery (provide your org name):**
 ```
-"Sync all security recommendations from AWS"
+"Sync security recommendations for organization 'your-org'"
 ```
 
-**3. View findings:**
+This automatically:
+- Discovers all workspaces in your org
+- Parses Terraform state to extract resource ARNs
+- Links findings to matching Terraform resources
+
+**3. View findings (already linked!):**
 ```
 "Show me all HIGH severity security recommendations"
 ```
@@ -180,15 +185,12 @@ Use these prompts in order:
 "Tell me more about the SSH security group finding"
 ```
 
-**5. Link to Terraform (provide your workspace details):**
-```
-"Link this finding to the aws_security_group.vulnerable resource in workspace 'e2e-remediation-test-XXXXXX' in organization 'your-org'"
-```
-
-**6. Apply remediation:**
+**5. Apply remediation (no manual linking needed!):**
 ```
 "Remediate this finding by applying the fix through Terraform"
 ```
+
+> **Note:** Manual linking via `link_recommendation_resource` is only needed if auto-discovery didn't match a resource (e.g., ARN format not recognized).
 
 ### Expected Claude Desktop Conversation
 
@@ -201,28 +203,26 @@ Use these prompts in order:
 │ ✓ Configured AWS Security Hub (us-west-2)                             │
 │   Source ID: aws-security-hub-us-west-2                               │
 │   Categories: security                                                 │
-│   Severity filter: CRITICAL, HIGH, MEDIUM                             │
 ├────────────────────────────────────────────────────────────────────────┤
-│ User: Sync security recommendations                                    │
+│ User: Sync security recommendations for organization 'my-org'          │
 ├────────────────────────────────────────────────────────────────────────┤
-│ Claude: I'll sync the latest findings from Security Hub.              │
+│ Claude: I'll sync findings and auto-link to your Terraform resources. │
 │                                                                        │
 │ ✓ Synced 20 recommendations from AWS Security Hub                     │
-│   - 1 CRITICAL                                                         │
-│   - 3 HIGH                                                             │
-│   - 16 MEDIUM/LOW                                                      │
+│ ✓ Indexed 3 workspaces with 12 resources                              │
+│ ✓ Auto-linked 2 recommendations to Terraform                          │
 ├────────────────────────────────────────────────────────────────────────┤
 │ User: Show me HIGH severity findings                                   │
 ├────────────────────────────────────────────────────────────────────────┤
 │ Claude: Here are the HIGH severity security findings:                  │
 │                                                                        │
-│ 1. [HIGH] EC2.19 - Security groups should not allow unrestricted      │
-│    access to ports with high risk - SSH (port 22)                     │
+│ 1. [HIGH] EC2.19 - SSH open to 0.0.0.0/0                              │
 │    Resource: sg-096b4ac3e0159bed6                                     │
+│    🔗 Terraform: aws_security_group.vulnerable_sg  ← Auto-linked!     │
 │                                                                        │
-│ 2. [HIGH] EC2.19 - Security groups should not allow unrestricted      │
-│    access to ports with high risk - RDP (port 3389)                   │
+│ 2. [HIGH] EC2.18 - RDP open to 0.0.0.0/0                              │
 │    Resource: sg-096b4ac3e0159bed6                                     │
+│    🔗 Terraform: aws_security_group.vulnerable_sg  ← Auto-linked!     │
 ├────────────────────────────────────────────────────────────────────────┤
 │ User: Remediate the SSH finding                                        │
 ├────────────────────────────────────────────────────────────────────────┤
@@ -304,17 +304,19 @@ This runs the complete E2E workflow:
 ├────────────────────────────────────────────────────────────────────┤
 │                                                                     │
 │  Step 1          Step 2           Step 3          Step 4           │
-│  Initialize  →   Configure    →   Sync        →   List             │
-│  MCP Session     Security Hub     Recommendations Recommendations  │
+│  Initialize  →   Configure    →   Sync + Auto  →  List             │
+│  MCP Session     Security Hub     Link (w/org)    Recommendations  │
 │                                                                     │
 │       │                                               │             │
 │       ▼                                               ▼             │
-│  Step 7          Step 6           Step 5                           │
-│  Verify      ←   Apply        ←   Link to     ←   Get Details      │
-│  in AWS          Remediation      Terraform                        │
+│  Step 6          Step 5                                            │
+│  Verify      ←   Apply        ←───────────────────Get Details      │
+│  in AWS          Remediation                                        │
 │                                                                     │
 └────────────────────────────────────────────────────────────────────┘
 ```
+
+> **Note:** When you provide `terraform_org` during sync, resources are auto-linked. No manual linking step needed!
 
 ### Example Output
 
@@ -348,10 +350,10 @@ This runs the complete E2E workflow:
 | Tool | Purpose |
 |------|---------|
 | `configure_aws_security_hub` | Set up AWS Security Hub as recommendation source |
-| `sync_recommendations` | Pull latest findings from configured sources |
+| `sync_recommendations` | Pull findings + auto-link when `terraform_org` provided |
 | `list_recommendations` | Query recommendations with filters |
 | `get_recommendation` | Get full details of a specific recommendation |
-| `link_recommendation_resource` | Map finding to Terraform resource |
+| `link_recommendation_resource` | Manual linking (only if auto-link missed a resource) |
 | `remediate_recommendation` | Preview or apply fix via Terraform |
 
 ## Screenshots to Capture
@@ -452,12 +454,11 @@ The following test was completed successfully using the MCP CLI test scripts:
 |------|--------|---------|
 | 1. Initialize MCP | ✅ Pass | Connected to terraform-mcp-server v0.4.0 |
 | 2. Configure Security Hub | ✅ Pass | Source: aws-security-hub-us-west-2 |
-| 3. Sync Recommendations | ✅ Pass | 20 findings synced |
+| 3. Sync + Auto-Link | ✅ Pass | 20 findings synced, 2 auto-linked to Terraform |
 | 4. List Recommendations | ✅ Pass | Found HIGH severity SSH finding (EC2.19) |
 | 5. Get Details | ✅ Pass | Full recommendation with ARN, guidance |
-| 6. Link to Terraform | ✅ Pass | Linked to aws_security_group.vulnerable |
-| 7. Apply Remediation | ✅ Pass | Run applied successfully |
-| 8. Verify Fix | ✅ Pass | SSH CIDR changed from 0.0.0.0/0 to 10.0.0.0/8 |
+| 6. Apply Remediation | ✅ Pass | Run applied successfully (no manual linking!) |
+| 7. Verify Fix | ✅ Pass | SSH CIDR changed from 0.0.0.0/0 to 10.0.0.0/8 |
 
 ### Security Group Verification
 
