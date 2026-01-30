@@ -1,0 +1,47 @@
+# Credentials and sensitive files
+test-e2e-remediation/scripts/env.sh
+test-e2e-remediation/.workspace
+test-e2e-remediation/.findings.json
+*.env
+.env*
+
+# Claude Code settings (may contain credentials in permissions)
+.claude/
+
+# Build artifacts
+terraform-mcp-server
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test artifacts
+*.test
+*.out
+coverage.html
+coverage.txt
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Logs
+*.log
