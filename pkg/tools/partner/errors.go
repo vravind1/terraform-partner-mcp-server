@@ -1,6 +1,9 @@
 // Copyright IBM Corp. 2025
 // SPDX-License-Identifier: MPL-2.0
 
+// Note: ToolError/ToolErrorf are duplicated in tfe/errors.go and registry/errors.go
+// due to Go package isolation. Each sub-package requires its own copy.
+
 package partner
 
 import (

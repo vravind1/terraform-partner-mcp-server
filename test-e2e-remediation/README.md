@@ -121,42 +121,9 @@ After deploying infrastructure and waiting for findings, you can test the full w
 
 ### Step 1: Configure Claude Desktop
 
-**macOS**: Edit `~/.config/claude/claude_desktop_config.json`
-**Windows**: Edit `%APPDATA%\Claude\claude_desktop_config.json`
+See the [Quick Start section in README.md](../README.md#quick-start-partner-managed-resources) for Claude Desktop configuration.
 
-```json
-{
-  "mcpServers": {
-    "terraform": {
-      "command": "/absolute/path/to/cc-partner-managed-resources/terraform-mcp-server",
-      "args": ["--toolsets=partner,terraform"],
-      "env": {
-        "TFE_TOKEN": "your-hcp-terraform-token",
-        "TFE_ADDRESS": "https://app.terraform.io",
-        "AWS_ACCESS_KEY_ID": "your-aws-access-key",
-        "AWS_SECRET_ACCESS_KEY": "your-aws-secret-key",
-        "AWS_REGION": "us-west-2",
-        "ENABLE_TF_OPERATIONS": "true"
-      }
-    }
-  }
-}
-```
-
-### Step 2: Restart Claude Desktop
-
-After saving the config, fully quit and restart Claude Desktop for changes to take effect.
-
-### Step 3: Verify Connection
-
-Start a new conversation and ask:
-```
-"What MCP tools do you have available for Terraform?"
-```
-
-Claude should list the partner tools including `configure_aws_security_hub`, `sync_recommendations`, etc.
-
-### Step 4: Test the Workflow
+### Step 2: Test the Workflow
 
 Use these prompts in order:
 

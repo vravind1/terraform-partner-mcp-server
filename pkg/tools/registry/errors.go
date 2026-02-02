@@ -1,6 +1,9 @@
 // Copyright (c) HashiCorp, Inc.
 // SPDX-License-Identifier: MPL-2.0
 
+// Note: ToolError/ToolErrorf are duplicated in partner/errors.go and tfe/errors.go
+// due to Go package isolation. Each sub-package requires its own copy.
+
 package tools
 
 import (

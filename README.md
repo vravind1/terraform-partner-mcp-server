@@ -67,6 +67,57 @@ sync_recommendations(terraform_org: "my-org")
 
 **No manual linking required!** Just provide `terraform_org` and the system handles the mapping.
 
+### Supported Resource Mappings
+
+The auto-discovery system supports the following AWS-to-Terraform resource mappings:
+
+| AWS Security Hub Type | Terraform Resource Type |
+|-----------------------|------------------------|
+| AwsEc2Instance | aws_instance |
+| AwsEc2SecurityGroup | aws_security_group |
+| AwsEc2Volume | aws_ebs_volume |
+| AwsEc2Vpc | aws_vpc |
+| AwsEc2Subnet | aws_subnet |
+| AwsEc2NetworkInterface | aws_network_interface |
+| AwsS3Bucket | aws_s3_bucket |
+| AwsIamUser | aws_iam_user |
+| AwsIamRole | aws_iam_role |
+| AwsIamPolicy | aws_iam_policy |
+| AwsIamAccessKey | aws_iam_access_key |
+| AwsLambdaFunction | aws_lambda_function |
+| AwsRdsDbInstance | aws_db_instance |
+| AwsRdsDbCluster | aws_rds_cluster |
+| AwsKmsKey | aws_kms_key |
+| AwsSecretsManagerSecret | aws_secretsmanager_secret |
+| AwsSqsQueue | aws_sqs_queue |
+| AwsSnsTopic | aws_sns_topic |
+| AwsSnsSubscription | aws_sns_topic_subscription |
+| AwsCloudFrontDistribution | aws_cloudfront_distribution |
+| AwsElbLoadBalancer | aws_elb |
+| AwsElbv2LoadBalancer | aws_lb |
+| AwsApiGatewayRestApi | aws_api_gateway_rest_api |
+| AwsDynamoDbTable | aws_dynamodb_table |
+| AwsElasticsearchDomain | aws_elasticsearch_domain |
+| AwsEksCluster | aws_eks_cluster |
+| AwsEcsCluster | aws_ecs_cluster |
+| AwsEcsService | aws_ecs_service |
+
+**How Resources Are Matched**: The system extracts cloud resource IDs from Terraform state and matches them to Security Hub findings using ARNs. For each resource type, these attributes are checked (in order):
+
+| Terraform Resource | ID Attributes (priority order) |
+|-------------------|-------------------------------|
+| aws_instance | arn, id |
+| aws_s3_bucket | arn, bucket, id |
+| aws_security_group | arn, id |
+| aws_lambda_function | arn, function_name |
+| aws_db_instance | arn, id, identifier |
+| aws_iam_role | arn, id, name |
+| aws_iam_user | arn, id, name |
+| aws_kms_key | arn, key_id, id |
+| aws_lb / aws_alb | arn, id |
+| aws_autoscaling_group | arn, id, name |
+| *(others)* | arn, id |
+
 ### CLI-Driven vs VCS-Driven Workspaces
 
 This extension is designed for **CLI-driven workspaces** where:
@@ -192,6 +243,25 @@ User: "Remediate the SSH security group finding"
 | `resolve_resources` | Resolve ARNs to Terraform addresses |
 | `get_resource_state` | Get current Terraform state for a resource |
 | `get_drift_status` | Check for infrastructure drift |
+
+### Tool Workflow Sequence
+
+The partner tools follow a specific workflow sequence:
+
+```
+1. Configure     →  2. Sync         →  3. Review       →  4. Remediate
+   ─────────        ──────────         ────────          ─────────────
+   configure_aws_   sync_              list_             remediate_
+   security_hub     recommendations    recommendations   recommendation
+   (or configure_   (with terraform_   get_              (or preview_ +
+   aws_             org for auto-      recommendation    apply_
+   recommendations) discovery)                           remediation)
+```
+
+**Notes:**
+- `sync_recommendations` with `terraform_org` auto-discovers and links resources
+- Manual linking via `link_recommendation_resource` is only needed if auto-discovery fails (e.g., unrecognized ARN format)
+- Use `preview_remediation` to review changes before applying
 
 ## Environment Variables
 

@@ -78,7 +78,7 @@ func NewAWSSecurityHubSource(ctx context.Context, cfg AWSSecurityHubConfig) (*AW
 	// Set base source properties
 	source.SetID("aws-security-hub-" + cfg.Region)
 	source.SetName("AWS Security Hub (" + cfg.Region + ")")
-	source.SetType(partner.SourceTypeAWSSecurityHub)
+	source.SetSourceType(partner.SourceTypeAWSSecurityHub)
 	source.SetCategories([]partner.RecommendationCategory{
 		partner.CategorySecurity,
 		partner.CategoryCompliance,

@@ -269,11 +269,6 @@ func (s *BaseSource) SetConfigured(configured bool) {
 	s.configured = configured
 }
 
-// SetType sets the source type (alias for SetSourceType)
-func (s *BaseSource) SetType(sourceType RecommendationSourceType) {
-	s.sourceType = sourceType
-}
-
 // SetLastSyncTime sets the last sync time
 func (s *BaseSource) SetLastSyncTime(t *time.Time) {
 	s.lastSync = t
